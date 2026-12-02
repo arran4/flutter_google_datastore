@@ -451,11 +451,7 @@ jobs:
 
   linux:
     name: Linux build
-    # Pinned to ubuntu-24.04 because FastForge/flutter_app_packager generated RPM specs
-    # are incompatible with the rpmbuild 4.20+ %mkbuilddir working directory behavior
-    # present in ubuntu-26.04 and later runners (which ubuntu-latest will soon migrate to).
-    # TODO: Track this in a separate actionable follow-up issue to remove the OS pin after FastForge fixes the generated RPM spec.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     needs: [route, release-validation]
     if: ${{ always() && needs.route.outputs.run_build == 'true' && (needs.release-validation.result == 'success' || needs.release-validation.result == 'skipped') }}
     steps:
@@ -478,7 +474,12 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y appstream clang cmake desktop-file-utils fakeroot fuse libfuse2t64 gir1.2-appindicator3-0.1 libappindicator3-1 libappindicator3-dev libarchive-tools libgdk-pixbuf-2.0-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libgtk-3-dev libjsoncpp-dev libmpv-dev libnotify-bin libnotify-dev libsecret-1-0 libsecret-1-dev libunwind-dev locate make mpv ninja-build patchelf pkg-config python3-pip python3-setuptools strace tar xmlstarlet
+          sudo apt-get install -y appstream clang cmake desktop-file-utils fakeroot fuse libfuse2t64 gir1.2-appindicator3-0.1 libappindicator3-1 libappindicator3-dev libarchive-tools libgdk-pixbuf-2.0-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libgtk-3-dev libjsoncpp-dev libmpv-dev libnotify-bin libnotify-dev libsecret-1-0 libsecret-1-dev libunwind-dev locate make mpv ninja-build patchelf pkg-config rpm python3-pip python3-setuptools strace tar xmlstarlet
+      - name: Record RPM toolchain
+        run: |
+          cat /etc/os-release
+          rpm --version
+          rpmbuild --version
       - name: Install AppImage Tool
         run: |
           wget -O appimagetool "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage"
@@ -533,6 +534,11 @@ jobs:
           set -euo pipefail
           flutter pub get
           dart pub global activate fastforge
+          fastforge --version
+          dart pub global list
+          # Temporary backport of FastForge #384 for generated RPM specs only.
+          # Remove this shim when the published Dart packager includes the fix.
+          export PATH="$GITHUB_WORKSPACE/scripts/rpm-compat:$PATH"
 
           # Kotlin downloads via Maven Central or the Plugin Portal can be
           # throttled on shared CI runners. Use Google's public mirror first;
@@ -591,6 +597,22 @@ jobs:
             # Clear only the release output, not Gradle's downloaded dependencies.
             rm -rf dist/
             sleep "$delay_seconds"
+          done
+      - name: Verify Linux, Android and web packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          for suffix in linux.AppImage linux.deb linux.rpm linux.pacman linux.zip android.aab android.apk web.zip; do
+            mapfile -d '' files < <(find dist -type f -name "flutter_google_datastore-*-$suffix" -print0)
+            [[ ${#files[@]} == 1 && -s ${files[0]} ]] || { echo "Missing, empty or duplicate $suffix" >&2; exit 1; }
+            if [[ $suffix == linux.rpm ]]; then
+              rpm -qip "${files[0]}"
+              listing="$(rpm -qlp "${files[0]}")"
+              printf '%s\n' "$listing"
+              grep -Eq '/flutter_google_datastore$' <<< "$listing"
+              grep -Eq '/lib/libflutter_linux_gtk\.so$' <<< "$listing"
+              grep -Eq '/data/flutter_assets/' <<< "$listing"
+            fi
           done
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
