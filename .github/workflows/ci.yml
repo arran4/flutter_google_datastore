@@ -4,7 +4,7 @@ name: CI/CD
 
 on:
   push:
-    branches: [main, ci/issue-85-rpm-latest]
+    branches: [main]
     tags:
       - 'v*'
   pull_request:
@@ -451,7 +451,6 @@ jobs:
 
   linux:
     name: Linux build
-    # Issue #85: exercise current RPM toolchain before removing the main-branch pin.
     runs-on: ubuntu-latest
     needs: [route, release-validation]
     if: ${{ always() && needs.route.outputs.run_build == 'true' && (needs.release-validation.result == 'success' || needs.release-validation.result == 'skipped') }}
