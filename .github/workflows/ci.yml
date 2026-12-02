@@ -607,22 +607,8 @@ jobs:
               rpm -qip "${files[0]}"
               listing="$(rpm -qlp "${files[0]}")"
               printf '%s\n' "$listing"
-              grep -Eq '/flutter_google_datastore
-        uses: actions/upload-artifact@v7
-        with:
-          name: linux-release
-          path: dist/
-          retention-days: 1
-
- <<< "$listing"
-              grep -Eq '/lib/libflutter_linux_gtk\.so
-        uses: actions/upload-artifact@v7
-        with:
-          name: linux-release
-          path: dist/
-          retention-days: 1
-
- <<< "$listing"
+              grep -Eq '/flutter_google_datastore$' <<< "$listing"
+              grep -Eq '/lib/libflutter_linux_gtk\.so$' <<< "$listing"
               grep -Eq '/data/flutter_assets/' <<< "$listing"
             fi
           done
