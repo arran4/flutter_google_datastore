@@ -537,6 +537,9 @@ jobs:
           dart pub global activate fastforge
           fastforge --version
           dart pub global list
+          # Temporary backport of FastForge #384 for generated RPM specs only.
+          # Remove this shim when the published Dart packager includes the fix.
+          export PATH="$GITHUB_WORKSPACE/scripts/rpm-compat:$PATH"
 
           # Kotlin downloads via Maven Central or the Plugin Portal can be
           # throttled on shared CI runners. Use Google's public mirror first;
