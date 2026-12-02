@@ -86,6 +86,8 @@ jobs:
         uses: arran4/git-tag-inc-action@v1
         with:
           mode: install
+      - name: Test Android NDK Installer
+        run: bash scripts/test_install_android_ndk.sh
       - name: Test Android Release Version Helper
         run: bash scripts/test_derive_android_version.sh
       - name: Test Release Asset Verification
@@ -518,6 +520,9 @@ jobs:
             fi
           done
           echo "Android build number: $ANDROID_BUILD_NUMBER"
+      - name: Install Flutter Android NDK
+        shell: bash
+        run: bash scripts/install_android_ndk.sh
       - name: Build Linux Packages
         env:
           # AppImageKit cannot auto-detect the architecture of this AppDir.
