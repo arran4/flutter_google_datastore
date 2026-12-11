@@ -688,12 +688,35 @@ jobs:
       - name: Verify and stage complete release assets
         shell: bash
         run: bash scripts/verify_release_artifacts.sh "$GITHUB_REF_NAME" dist-release release-files
-      - name: Create published GitHub release and upload assets
+      - name: Create draft GitHub release and upload assets
         uses: softprops/action-gh-release@v3
         with:
-          draft: false
+          draft: true
           tag_name: ${{ github.ref_name }}
           prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-alpha') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-test') }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: release-files/*
+
+      - name: Generate Flatpak metadata
+        uses: arran4/pull-packager@latest
+        with:
+          mode: release
+          tag: ${{ github.ref_name }}
+          targets: flatpak
+          upload: 'false'
+      - name: Verify exact Linux release ZIP
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder dbus-daemon xvfb xauth
+          dbus-run-session -- bash scripts/test-flatpak.sh "release-files/flutter_google_datastore-${GITHUB_REF_NAME#v}-linux.zip" candidate/com.arran4.flutter.googledatastoreui.flutter_google_datastore-flatpak-manifest.json
+      - name: Attach verified metadata and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = true
+          gh release upload "$GITHUB_REF_NAME" candidate/com.arran4.flutter.googledatastoreui.flutter_google_datastore-flatpak-app.json candidate/com.arran4.flutter.googledatastoreui.flutter_google_datastore-flatpak-manifest.json
+          gh release upload "$GITHUB_REF_NAME" candidate/pull-packager-index.json
+          gh release edit "$GITHUB_REF_NAME" --draft=false

@@ -1,0 +1,76 @@
+Generate the existing signed Flatpak recipe from the Linux ZIP release asset.
+-- config.json --
+{
+  "name": "flutter_google_datastore",
+  "license": "AGPL-3.0-only",
+  "targets": {
+    "flatpak": {
+      "id": "com.arran4.flutter.googledatastoreui.flutter_google_datastore",
+      "branch": "stable",
+      "flatpak-assets": {"x86_64": "*-linux.zip"}
+    }
+  }
+}
+-- flatpak-binary/manifest.json.yaml.tmpl --
+app-id: com.arran4.flutter.googledatastoreui.flutter_google_datastore
+runtime: org.gnome.Platform
+runtime-version: "50"
+sdk: org.gnome.Sdk
+command: flutter_google_datastore
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+modules:
+  - name: flutter_google_datastore
+    buildsystem: simple
+    build-commands:
+      - "install -d /app/lib/flutter_google_datastore /app/bin"
+      - "cp -a release/./. /app/lib/flutter_google_datastore/"
+      - "chmod 755 /app/lib/flutter_google_datastore/flutter_google_datastore"
+      - "install -Dm755 launch.sh /app/bin/flutter_google_datastore"
+      - "install -Dm644 com.arran4.flutter.googledatastoreui.flutter_google_datastore.desktop /app/share/applications/com.arran4.flutter.googledatastoreui.flutter_google_datastore.desktop"
+      - "install -Dm644 com.arran4.flutter.googledatastoreui.flutter_google_datastore.metainfo.xml /app/share/metainfo/com.arran4.flutter.googledatastoreui.flutter_google_datastore.metainfo.xml"
+      - "install -Dm644 release/data/flutter_assets/assets/logo.png /app/share/icons/hicolor/512x512/apps/com.arran4.flutter.googledatastoreui.flutter_google_datastore.png"
+    sources:
+      - type: archive
+        url: {{ json .Asset.URL }}
+        sha256: {{ json .Asset.SHA256 }}
+        strip-components: 0
+        dest: release
+      - type: script
+        dest-filename: launch.sh
+        commands:
+          - exec /app/lib/flutter_google_datastore/flutter_google_datastore "$@"
+      - type: inline
+        dest-filename: com.arran4.flutter.googledatastoreui.flutter_google_datastore.desktop
+        contents: |
+          [Desktop Entry]
+          Type=Application
+          Name=Flutter Google Datastore
+          Comment=Browse and edit Google Cloud Datastore
+          Exec=flutter_google_datastore
+          Icon=com.arran4.flutter.googledatastoreui.flutter_google_datastore
+          Terminal=false
+          Categories=Development;Utility;
+      - type: inline
+        dest-filename: com.arran4.flutter.googledatastoreui.flutter_google_datastore.metainfo.xml
+        contents: |
+          <component type="desktop-application">
+          <id>com.arran4.flutter.googledatastoreui.flutter_google_datastore</id>
+          <name>Flutter Google Datastore</name>
+          <summary>Browse and edit Google Cloud Datastore</summary>
+          <metadata_license>CC0-1.0</metadata_license>
+          <project_license>AGPL-3.0-only</project_license>
+          <description>
+          <p>Explore entities, namespaces and kinds in a Google Cloud Datastore or local emulator.</p>
+          </description>
+          <launchable type="desktop-id">com.arran4.flutter.googledatastoreui.flutter_google_datastore.desktop</launchable>
+          <url type="homepage">https://github.com/arran4/flutter_google_datastore</url>
+          <releases>
+          <release version="{{ .Version }}" date="{{ .ReleaseDate }}" />
+          </releases>
+          <content_rating type="oars-1.1" />
+          </component>
