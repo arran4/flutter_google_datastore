@@ -32,6 +32,7 @@ flatpak build-bundle repo datastore.flatpak "$id" master
 flatpak install --user --noninteractive ./datastore.flatpak
 flatpak info --user "$id"
 flatpak run --user --command=sh "$id" -ec '
+  test ! -e /app/lib/flutter_google_datastore/lib/libdartjni.so
   for binary in /app/lib/flutter_google_datastore/flutter_google_datastore /app/lib/flutter_google_datastore/lib/*.so; do
     echo "Checking $binary"
     # Plugins are loaded by the Flutter runner, whose $ORIGIN/lib search path
@@ -51,6 +52,6 @@ xvfb-run -a dbus-run-session -- bash -ec '
     sleep 1
     kill -0 "$pid"
   done
-  ! grep -Ei "error while loading shared libraries|symbol lookup error|Couldn.t resolve native function|Failed to load dynamic library|Unhandled Exception" gui.log
+  ! grep -Ei "error while loading shared libraries|symbol lookup error|Couldn.t resolve native function|Failed to load dynamic library|Unhandled Exception|libdartjni.so.*not found" gui.log
 '
 flatpak uninstall --user --noninteractive "$id"
