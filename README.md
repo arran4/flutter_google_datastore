@@ -52,6 +52,19 @@ Pre-built packages for Linux, macOS, Windows, Android and iOS are available on
 the [GitHub releases](https://github.com/arran4/flutter_google_datastore/releases)
 page.
 
+### Flatpak (Linux)
+
+Install [Flatpak](https://flatpak.org/setup/) for your distribution (signed OCI remotes require 1.17.1 or newer). Add the [signed Arran Flatpak repository](https://arran4.github.io/flatpak-repo/) and Flathub for shared runtimes:
+
+```sh
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --user --if-not-exists arran4-flatpak https://arran4.github.io/flatpak-repo/arran4-flatpak.flatpakrepo
+flatpak install --user arran4-flatpak com.arran4.flutter.googledatastoreui.flutter_google_datastore//stable
+flatpak run --user --branch=stable com.arran4.flutter.googledatastoreui.flutter_google_datastore
+```
+
+Update with `flatpak update --user`. The Flatpak is available for x86_64 Linux. It stores application data separately from native packages; configure credentials and emulator access inside the application. See the [repository instructions](https://github.com/arran4/flatpak-repo#readme) for troubleshooting.
+
 ## Android installation identity
 
 Android builds use the application ID `com.arran4.flutter.googledatastoreui`. Earlier releases (including
