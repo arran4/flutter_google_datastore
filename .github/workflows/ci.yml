@@ -51,6 +51,26 @@ permissions:
   pull-requests: read
 
 jobs:
+  fastforge-config:
+    name: Validate native Fastforge workflows
+    if: ${{ (github.event_name == 'pull_request' && github.event.action != 'closed') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: fastforgedev/actions/setup@48e39c45303705b8ab3eeea5700cd40ed3c38d93
+      - name: Validate every Fastforge workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          fastforge --version
+          for workflow in .fastforge/workflows/*.yml; do
+            fastforge --no-version-check workflow validate "$workflow"
+          done
+
   route:
     name: Route Event
     runs-on: ubuntu-latest
@@ -265,13 +285,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: '3.13.7'
       - uses: subosito/flutter-action@v2
         with:
+          channel: stable
           cache: true
-          flutter-version-file: .fvmrc
       - run: flutter pub get
       - name: Verify Android application identity
         shell: bash
@@ -305,13 +322,10 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: '3.13.7'
       - uses: subosito/flutter-action@v2
         with:
+          channel: stable
           cache: true
-          flutter-version-file: .fvmrc
       - name: Check outdated dependencies (dry run)
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.allow_prs == true && inputs.mode == 'monthly-maintenance') }}
         run: flutter pub outdated
@@ -337,13 +351,10 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: '3.13.7'
       - uses: subosito/flutter-action@v2
         with:
+          channel: stable
           cache: true
-          flutter-version-file: .fvmrc
       - run: flutter pub get
       - name: Check formatting drift (dry run)
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.allow_prs == true && inputs.mode == 'lint-fix') }}
@@ -411,13 +422,10 @@ jobs:
     if: ${{ always() && needs.route.outputs.run_build == 'true' && (needs.release-validation.result == 'success' || needs.release-validation.result == 'skipped') }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: '3.13.7'
       - uses: subosito/flutter-action@v2
         with:
+          channel: stable
           cache: true
-          flutter-version-file: .fvmrc
       - name: Set up environment vars
         shell: bash
         run: |
@@ -438,8 +446,6 @@ jobs:
           yq -i '.version = strenv(SEMANTIC_VERSION)' pubspec.yaml
       - name: Set up native Fastforge
         uses: fastforgedev/actions/setup@48e39c45303705b8ab3eeea5700cd40ed3c38d93
-        with:
-          fastforge-version: '0.7.2'
       - name: Build Windows Packages
         run: |
           flutter pub get
@@ -463,13 +469,10 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: '3.13.7'
       - uses: subosito/flutter-action@v2
         with:
+          channel: stable
           cache: true
-          flutter-version-file: .fvmrc
       - name: Verify Environment
         run: |
           java -version
@@ -519,8 +522,6 @@ jobs:
         run: bash scripts/install_android_ndk.sh
       - name: Set up native Fastforge
         uses: fastforgedev/actions/setup@48e39c45303705b8ab3eeea5700cd40ed3c38d93
-        with:
-          fastforge-version: '0.7.2'
       - name: Build Linux Packages
         env:
           # AppImageKit cannot auto-detect the architecture of this AppDir.
@@ -623,13 +624,10 @@ jobs:
     if: ${{ always() && needs.route.outputs.run_build == 'true' && (needs.release-validation.result == 'success' || needs.release-validation.result == 'skipped') }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: '3.13.7'
       - uses: subosito/flutter-action@v2
         with:
+          channel: stable
           cache: true
-          flutter-version-file: .fvmrc
       - name: Dependencies
         run: |
           python3 -m pip install --break-system-packages setuptools
@@ -653,8 +651,6 @@ jobs:
           yq -i '.version = strenv(SEMANTIC_VERSION)' pubspec.yaml
       - name: Set up native Fastforge
         uses: fastforgedev/actions/setup@48e39c45303705b8ab3eeea5700cd40ed3c38d93
-        with:
-          fastforge-version: '0.7.2'
       - name: Build macOS Packages
         run: |
           flutter pub get
