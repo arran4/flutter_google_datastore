@@ -74,11 +74,9 @@ installation or migrate its private data and settings. Keep the old installation
 until you have recovered any local data you need.
 
 ## Building
-This project uses [FastForge](https://pub.dev/packages/fastforge) (formerly
+This project uses [FastForge](https://github.com/fastforgedev/fastforge) (formerly
 Flutter Distributor) to package releases. The workflow in
-`.github/workflows/release.yaml` runs FastForge automatically. For local
-builds you can install the tool with `dart pub global activate fastforge` and
-invoke `fastforge release` for the desired target.
+`.github/workflows/ci.yml` runs native Fastforge automatically. Install Fastforge 0.7.2 from its GitHub releases and run `fastforge workflow run --file .fastforge/workflows/linux.yml` (or `windows.yml` / `macos.yml`) on the matching host.
 
 ## Roadmap
 * More authentication methods including android compatible Oauth2

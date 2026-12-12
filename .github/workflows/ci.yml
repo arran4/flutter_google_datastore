@@ -436,12 +436,15 @@ jobs:
         run: |
           choco install sed make yq -y
           yq -i '.version = strenv(SEMANTIC_VERSION)' pubspec.yaml
+      - name: Set up native Fastforge
+        uses: fastforgedev/actions/setup@48e39c45303705b8ab3eeea5700cd40ed3c38d93
+        with:
+          fastforge-version: '0.7.2'
       - name: Build Windows Packages
         run: |
           flutter pub get
           flutter config --enable-windows-desktop
-          dart pub global activate fastforge
-          fastforge release --name onwindows
+          fastforge --no-version-check workflow run --file .fastforge/workflows/windows.yml
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -506,24 +509,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # FastForge 0.6.14 defaults --build-number to the entire version when
-          # pubspec has no +build suffix. Android needs an integer versionCode.
-          # Set only Android build args to keep Linux artifact filenames stable.
+          # Keep Linux artifact versions independent of the Android versionCode.
           ANDROID_VERSION="$(bash scripts/derive_android_version.sh "$SEMANTIC_VERSION")"
           ANDROID_BUILD_NUMBER="${ANDROID_VERSION##*+}"
-          export ANDROID_BUILD_NUMBER
-          ~/.local/bin/yq -i '(.releases[] | select(.name == "onlinux") | .jobs[] | select(.package.platform == "android") | .package.build_args."build-number") = strenv(ANDROID_BUILD_NUMBER)' distribute_options.yaml
-          for package in android-aab android-apk; do
-            actual="$(~/.local/bin/yq -r ".releases[] | select(.name == \"onlinux\") | .jobs[] | select(.name == \"$package\") | .package.build_args.\"build-number\"" distribute_options.yaml)"
-            if [[ "$actual" != "$ANDROID_BUILD_NUMBER" ]]; then
-              echo "Missing Android build number for $package" >&2
-              exit 1
-            fi
-          done
-          echo "Android build number: $ANDROID_BUILD_NUMBER"
+          [[ "$ANDROID_BUILD_NUMBER" =~ ^[0-9]+$ ]]
+          echo "ANDROID_BUILD_NUMBER=$ANDROID_BUILD_NUMBER" >> "$GITHUB_ENV"
       - name: Install Flutter Android NDK
         shell: bash
         run: bash scripts/install_android_ndk.sh
+      - name: Set up native Fastforge
+        uses: fastforgedev/actions/setup@48e39c45303705b8ab3eeea5700cd40ed3c38d93
+        with:
+          fastforge-version: '0.7.2'
       - name: Build Linux Packages
         env:
           # AppImageKit cannot auto-detect the architecture of this AppDir.
@@ -533,9 +530,7 @@ jobs:
         run: |
           set -euo pipefail
           flutter pub get
-          dart pub global activate fastforge
           fastforge --version
-          dart pub global list
           # Temporary backport of FastForge #384 for generated RPM specs only.
           # Remove this shim when the published Dart packager includes the fix.
           export PATH="$GITHUB_WORKSPACE/scripts/rpm-compat:$PATH"
@@ -578,7 +573,7 @@ jobs:
           build_log="$(mktemp)"
           trap 'rm -f "$build_log"' EXIT
           for attempt in 1 2 3; do
-            if fastforge release --name onlinux 2>&1 | tee "$build_log"; then
+            if fastforge --no-version-check workflow run --file .fastforge/workflows/linux.yml 2>&1 | tee "$build_log"; then
               exit 0
             fi
 
@@ -656,12 +651,15 @@ jobs:
         run: |
           brew install yq
           yq -i '.version = strenv(SEMANTIC_VERSION)' pubspec.yaml
+      - name: Set up native Fastforge
+        uses: fastforgedev/actions/setup@48e39c45303705b8ab3eeea5700cd40ed3c38d93
+        with:
+          fastforge-version: '0.7.2'
       - name: Build macOS Packages
         run: |
           flutter pub get
           flutter config --enable-macos-desktop
-          dart pub global activate fastforge
-          fastforge release --name onmac
+          fastforge --no-version-check workflow run --file .fastforge/workflows/macos.yml
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
         with:
