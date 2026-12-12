@@ -65,6 +65,30 @@ flatpak run --user --branch=stable com.arran4.flutter.googledatastoreui.flutter_
 
 Update with `flatpak update --user`. The Flatpak is available for x86_64 Linux. It stores application data separately from native packages; configure credentials and emulator access inside the application. See the [repository instructions](https://github.com/arran4/flatpak-repo#readme) for troubleshooting.
 
+### Scoop (Windows x64)
+
+With [Scoop](https://scoop.sh/) and Git installed, add the [Arran bucket](https://github.com/arran4/scoop-bucket) once, then install:
+
+```powershell
+scoop bucket add arran4 https://github.com/arran4/scoop-bucket
+scoop install arran4/flutter-google-datastore
+```
+
+Update using `scoop update flutter-google-datastore`.
+
+### Chocolatey (Windows x64)
+
+The [Chocolatey recipe collection](https://github.com/arran4/chocolatey-packages) is not an online package feed. Install [Chocolatey](https://docs.chocolatey.org/en-us/choco/setup/) and Git, then run the following in an elevated PowerShell terminal after reviewing the package recipe:
+
+```powershell
+git clone https://github.com/arran4/chocolatey-packages.git
+cd chocolatey-packages/packages/flutter-google-datastore
+choco pack
+choco install flutter-google-datastore --source . --yes
+```
+
+To update, pull the latest recipe from the collection, run `choco pack` again and use `choco upgrade flutter-google-datastore --source . --yes`.
+
 ## Android installation identity
 
 Android builds use the application ID `com.arran4.flutter.googledatastoreui`. Earlier releases (including
