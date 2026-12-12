@@ -422,6 +422,13 @@ jobs:
     if: ${{ always() && needs.route.outputs.run_build == 'true' && (needs.release-validation.result == 'success' || needs.release-validation.result == 'skipped') }}
     steps:
       - uses: actions/checkout@v7
+      - name: Ensure unzip is available for Flutter setup
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null 2>&1; then
+            choco install unzip -y --no-progress
+          fi
+          command -v unzip
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -598,7 +605,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for suffix in linux.AppImage linux.deb linux.rpm linux.pacman linux.zip android.aab android.apk web.zip; do
+          for suffix in linux.AppImage linux.deb linux.rpm linux.pkg.tar.zst linux.zip android.aab android.apk web.zip; do
             mapfile -d '' files < <(find dist -type f -name "flutter_google_datastore-*-$suffix" -print0)
             [[ ${#files[@]} == 1 && -s ${files[0]} ]] || { echo "Missing, empty or duplicate $suffix" >&2; exit 1; }
             if [[ $suffix == linux.rpm ]]; then
