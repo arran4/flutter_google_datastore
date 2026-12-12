@@ -7,10 +7,40 @@ Generate the existing signed Flatpak recipe from the Linux ZIP release asset.
     "flatpak": {
       "id": "com.arran4.flutter.googledatastoreui.flutter_google_datastore",
       "branch": "stable",
-      "flatpak-assets": {"x86_64": "*-linux.zip"}
+      "flatpak-assets": {
+        "x86_64": "*-linux.zip"
+      }
+    },
+    "scoop": {
+      "id": "flutter-google-datastore",
+      "name": "Flutter Google Datastore",
+      "description": "Browse and edit Google Cloud Datastore entities",
+      "binary": "flutter_google_datastore",
+      "platform-assets": {
+        "windows/x86_64": "*-windows.zip"
+      }
+    },
+    "winget": {
+      "id": "arran4.flutter-google-datastore",
+      "name": "Flutter Google Datastore",
+      "description": "Browse and edit Google Cloud Datastore entities",
+      "binary": "flutter_google_datastore",
+      "platform-assets": {
+        "windows/x86_64": "*-windows-setup.exe"
+      }
+    },
+    "chocolatey": {
+      "id": "flutter-google-datastore",
+      "name": "Flutter Google Datastore",
+      "description": "Browse and edit Google Cloud Datastore entities",
+      "binary": "flutter_google_datastore",
+      "platform-assets": {
+        "windows/x86_64": "*-windows.zip"
+      }
     }
   }
 }
+
 -- flatpak-binary/manifest.json.yaml.tmpl --
 app-id: com.arran4.flutter.googledatastoreui.flutter_google_datastore
 runtime: org.gnome.Platform
@@ -76,3 +106,26 @@ modules:
           </releases>
           <content_rating type="oars-1.1" />
           </component>
+
+-- scoop-binary.tmpl --
+{
+  "version": {{ json .Version }},
+  "description": {{ json .Description }},
+  "homepage": {{ json .Homepage }},
+  "license": {{ json .License }},
+  "architecture": {
+    "64bit": {"url": {{ json .Asset.URL }}, "hash": {{ json .Asset.SHA256 }}}
+  },
+  "shortcuts": [["flutter_google_datastore.exe", "Flutter Google Datastore"]]
+}
+-- winget-binary/installer.yaml.tmpl --
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
+PackageIdentifier: {{ json .Target.ID }}
+PackageVersion: {{ json .Version }}
+InstallerType: inno
+Installers:
+  - Architecture: x64
+    InstallerUrl: {{ json .Asset.URL }}
+    InstallerSha256: {{ .Asset.SHA256 }}
+ManifestType: installer
+ManifestVersion: 1.6.0
