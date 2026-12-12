@@ -5,5 +5,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: fastforge --no-version-check package --output dist/ --platform linux --targets appimage,deb,rpm,pacman,zip
-      - run: bash -euc 'number="${ANDROID_BUILD_NUMBER:-}"; if [ -z "$number" ]; then version=$(sed -n "s/^version: *//p" pubspec.yaml); version=$(bash scripts/derive_android_version.sh "$version"); number="${version##*+}"; fi; [[ "$number" =~ ^[0-9]+$ ]]; fastforge --no-version-check package --output dist/ --platform android --targets aab,apk --build-target-platform android-arm,android-arm64 --flutter-build-args "build-number=$number"'
+      - name: Package Android with a numeric build number
+        shell: bash
+        run: |
+          set -euo pipefail
+          number="${ANDROID_BUILD_NUMBER:-}"
+          if [[ -z "$number" ]]; then
+            version=$(sed -n 's/^version: *//p' pubspec.yaml)
+            version=$(bash scripts/derive_android_version.sh "$version")
+            number="${version##*+}"
+          fi
+          [[ "$number" =~ ^[0-9]+$ ]]
+          fastforge --no-version-check package --output dist/ --platform android --targets aab,apk --build-target-platform android-arm,android-arm64 --flutter-build-args "build-number=$number"
       - run: fastforge --no-version-check package --output dist/ --platform web --targets zip
