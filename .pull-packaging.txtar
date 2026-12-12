@@ -34,20 +34,6 @@ Generate the existing signed Flatpak recipe from the Linux ZIP release asset.
       "bundle": {
         "app": "flutter_google_datastore.app"
       }
-    },
-    "arch": {
-      "extends": "linux",
-      "dependencies": [
-        "gtk3",
-        "gcc-libs"
-      ]
-    },
-    "nix": {
-      "extends": "linux",
-      "dependencies": [
-        "gtk3",
-        "glib"
-      ]
     }
   },
   "description": "Browse and edit Google Cloud Datastore entities",
@@ -58,20 +44,6 @@ Generate the existing signed Flatpak recipe from the Linux ZIP release asset.
       "binary": "flutter_google_datastore",
       "platform-assets": {
         "windows/x86_64": "*-windows.zip"
-      }
-    },
-    "linux": {
-      "id": "flutter-google-datastore",
-      "name": "Flutter Google Datastore",
-      "binary": "flutter_google_datastore",
-      "platform-assets": {
-        "linux/x86_64": "*-linux.zip"
-      },
-      "bundle": {
-        "desktop-id": "com.arran4.flutter.googledatastoreui.flutter_google_datastore",
-        "icon": "data/flutter_assets/assets/logo.png",
-        "categories": "Development;Utility;",
-        "gtk": true
       }
     }
   }
