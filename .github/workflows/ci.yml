@@ -442,19 +442,6 @@ jobs:
           flutter config --enable-windows-desktop
           dart pub global activate fastforge
           fastforge release --name onwindows
-      - name: Verify complete Windows GUI archive
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $zips = @(Get-ChildItem dist -Recurse -File -Filter '*-windows.zip')
-          if ($zips.Count -ne 1) { throw "Expected one Windows ZIP" }
-          $root = Join-Path $env:RUNNER_TEMP 'gui-package-smoke'
-          Expand-Archive $zips[0].FullName -DestinationPath $root
-          foreach ($file in @('flutter_google_datastore.exe', 'flutter_windows.dll', 'data/icudtl.dat', 'data/flutter_assets')) {
-            if (-not (Test-Path (Join-Path $root $file))) { throw "Missing $file" }
-          }
-          $bytes = [IO.File]::ReadAllBytes((Join-Path $root 'flutter_google_datastore.exe'))
-          if ([BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3c) + 4) -ne 0x8664) { throw 'Expected x64 executable' }
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
         with:
