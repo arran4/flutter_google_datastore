@@ -701,12 +701,12 @@ jobs:
           fail_on_unmatched_files: true
           files: release-files/*
 
-      - name: Generate Flatpak metadata
+      - name: Generate package metadata
         uses: arran4/pull-packager@latest
         with:
           mode: release
           tag: ${{ github.ref_name }}
-          targets: flatpak
+          targets: flatpak,scoop,winget,chocolatey
           upload: 'false'
       - name: Verify exact Linux release ZIP
         run: |
@@ -720,7 +720,14 @@ jobs:
         run: |
           set -euo pipefail
           test "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = true
-          gh release upload "$GITHUB_REF_NAME" candidate/com.arran4.flutter.googledatastoreui.flutter_google_datastore-flatpak-app.json candidate/com.arran4.flutter.googledatastoreui.flutter_google_datastore-flatpak-manifest.json
+          shopt -s nullglob
+          metadata=()
+          for file in candidate/*; do
+            [[ -f "$file" ]] || exit 1
+            [[ "$file" == candidate/pull-packager-index.json ]] || metadata+=("$file")
+          done
+          test "${#metadata[@]}" -eq 8
+          gh release upload "$GITHUB_REF_NAME" "${metadata[@]}"
           gh release upload "$GITHUB_REF_NAME" candidate/pull-packager-index.json
           # Publishing an older recovered draft must not make it latest.
           tag="$GITHUB_REF_NAME"
