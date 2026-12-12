@@ -671,6 +671,9 @@ jobs:
 
   github-release:
     name: Release Publisher
+    concurrency:
+      group: datastore-release-publication
+      cancel-in-progress: false
     needs: [route, release-validation, windows, linux, macos]
     if: ${{ always() && needs.route.result == 'success' && needs.route.outputs.run_publisher == 'true' && (needs.release-validation.result == 'success' || needs.release-validation.result == 'skipped') && needs.windows.result == 'success' && needs.linux.result == 'success' && needs.macos.result == 'success' }}
     runs-on: ubuntu-latest
@@ -719,4 +722,12 @@ jobs:
           test "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = true
           gh release upload "$GITHUB_REF_NAME" candidate/com.arran4.flutter.googledatastoreui.flutter_google_datastore-flatpak-app.json candidate/com.arran4.flutter.googledatastoreui.flutter_google_datastore-flatpak-manifest.json
           gh release upload "$GITHUB_REF_NAME" candidate/pull-packager-index.json
-          gh release edit "$GITHUB_REF_NAME" --draft=false
+          # Publishing an older recovered draft must not make it latest.
+          tag="$GITHUB_REF_NAME"
+          latest=false
+          if [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            published=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')
+            newest=$(printf '%s\n%s\n' "$published" "$tag" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+            if [[ "$tag" == "$newest" ]]; then latest=true; fi
+          fi
+          gh release edit "$tag" --draft=false --latest="$latest"
