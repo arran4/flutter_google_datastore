@@ -12,30 +12,66 @@ Generate the existing signed Flatpak recipe from the Linux ZIP release asset.
       }
     },
     "scoop": {
-      "id": "flutter-google-datastore",
-      "name": "Flutter Google Datastore",
-      "description": "Browse and edit Google Cloud Datastore entities",
-      "binary": "flutter_google_datastore",
-      "platform-assets": {
-        "windows/x86_64": "*-windows.zip"
-      }
+      "extends": "windows"
     },
     "winget": {
+      "extends": "windows",
       "id": "arran4.flutter-google-datastore",
-      "name": "Flutter Google Datastore",
-      "description": "Browse and edit Google Cloud Datastore entities",
-      "binary": "flutter_google_datastore",
       "platform-assets": {
         "windows/x86_64": "*-windows-setup.exe"
       }
     },
     "chocolatey": {
+      "extends": "windows"
+    },
+    "cask": {
       "id": "flutter-google-datastore",
       "name": "Flutter Google Datastore",
-      "description": "Browse and edit Google Cloud Datastore entities",
+      "binary": "flutter_google_datastore",
+      "platform-assets": {
+        "macos/aarch64": "*-macos.dmg"
+      },
+      "bundle": {
+        "app": "flutter_google_datastore.app"
+      }
+    },
+    "arch": {
+      "extends": "linux",
+      "dependencies": [
+        "gtk3",
+        "gcc-libs"
+      ]
+    },
+    "nix": {
+      "extends": "linux",
+      "dependencies": [
+        "gtk3",
+        "glib"
+      ]
+    }
+  },
+  "description": "Browse and edit Google Cloud Datastore entities",
+  "profiles": {
+    "windows": {
+      "id": "flutter-google-datastore",
+      "name": "Flutter Google Datastore",
       "binary": "flutter_google_datastore",
       "platform-assets": {
         "windows/x86_64": "*-windows.zip"
+      }
+    },
+    "linux": {
+      "id": "flutter-google-datastore",
+      "name": "Flutter Google Datastore",
+      "binary": "flutter_google_datastore",
+      "platform-assets": {
+        "linux/x86_64": "*-linux.zip"
+      },
+      "bundle": {
+        "desktop-id": "com.arran4.flutter.googledatastoreui.flutter_google_datastore",
+        "icon": "data/flutter_assets/assets/logo.png",
+        "categories": "Development;Utility;",
+        "gtk": true
       }
     }
   }
