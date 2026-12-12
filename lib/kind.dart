@@ -295,11 +295,11 @@ class _KindContentsPageState extends State<KindContentsPage>
     if (index >= _pagingController.value.items.length) {
       return null;
     }
-    EntityRow er = _pagingController.value.items![index];
+    EntityRow er = _pagingController.value.items[index];
     Completer<EntityRow?> completer = Completer();
     setState(() {
       if (index < _pagingController.value.items.length &&
-          _pagingController.value.items![index].key ==
+          _pagingController.value.items[index].key ==
               keyToString(newEntity.key)) {
         er.entity = newEntity;
         _pagingController.mapItems((item) => item.key == er.key ? er : item);
@@ -314,12 +314,12 @@ class _KindContentsPageState extends State<KindContentsPage>
     if (index >= _pagingController.value.items.length) {
       return false;
     }
-    EntityRow er = _pagingController.value.items![index];
+    EntityRow er = _pagingController.value.items[index];
     Completer<bool> completer = Completer();
     setState(() {
       bool found = false;
       if (index < _pagingController.value.items.length &&
-          _pagingController.value.items![index].key ==
+          _pagingController.value.items[index].key ==
               keyToString(newEntity.key)) {
         found = true;
         er.entity = newEntity;
