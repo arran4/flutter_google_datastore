@@ -706,7 +706,7 @@ jobs:
         with:
           mode: release
           tag: ${{ github.ref_name }}
-          targets: flatpak,scoop,winget,chocolatey
+          targets: flatpak,scoop,winget,chocolatey,cask
           upload: 'false'
       - name: Verify exact Linux release ZIP
         run: |
@@ -726,7 +726,7 @@ jobs:
             [[ -f "$file" ]] || exit 1
             [[ "$file" == candidate/pull-packager-index.json ]] || metadata+=("$file")
           done
-          test "${#metadata[@]}" -eq 8
+          test "${#metadata[@]}" -eq 9
           gh release upload "$GITHUB_REF_NAME" "${metadata[@]}"
           gh release upload "$GITHUB_REF_NAME" candidate/pull-packager-index.json
           # Publishing an older recovered draft must not make it latest.
