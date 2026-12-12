@@ -9,7 +9,6 @@ on:
       - 'v*'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, closed]
-    branches: [main]
   workflow_dispatch:
     inputs:
       mode:
