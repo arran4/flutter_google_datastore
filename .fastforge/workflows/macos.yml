@@ -1,0 +1,7 @@
+name: Package macOS
+on: workflow_dispatch
+jobs:
+  package:
+    runs-on: macos-latest
+    steps:
+      - run: fastforge --no-version-check package --output dist/ --platform macos --targets dmg,pkg,zip

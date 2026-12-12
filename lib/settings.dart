@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_google_datastore/main.dart';
 import 'package:flutter_google_datastore/ui/confirmation_dialog.dart';
 import 'package:settings_ui/settings_ui.dart';

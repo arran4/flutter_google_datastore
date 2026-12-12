@@ -10,7 +10,7 @@ mkdir -p "$src/0.1.44"
 
 for suffix in \
   android.aab android.apk \
-  linux.AppImage linux.deb linux.pacman linux.rpm linux.zip \
+  linux.AppImage linux.deb linux.pkg.tar.zst linux.rpm linux.zip \
   macos.dmg macos.pkg macos.zip \
   web.zip windows-setup.exe windows.msix windows.zip; do
   printf 'fixture-%s\n' "$suffix" > "$src/0.1.44/flutter_google_datastore-0.1.44-$suffix"

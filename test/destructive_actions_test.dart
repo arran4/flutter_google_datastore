@@ -1,7 +1,7 @@
 import 'package:flutter_google_datastore/settings.dart';
 import 'package:flutter_google_datastore/main.dart';
 import 'package:flutter_google_datastore/datastoremain.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_google_datastore/ui/confirmation_dialog.dart';
 import 'package:googleapis/datastore/v1.dart' as dsv1;
