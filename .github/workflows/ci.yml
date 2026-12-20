@@ -712,7 +712,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder dbus-daemon xvfb xauth
+          sudo apt-get install -y flatpak flatpak-builder dbus-daemon xvfb xauth libarchive-tools
           dbus-run-session -- bash scripts/test-flatpak.sh "release-files/flutter_google_datastore-${GITHUB_REF_NAME#v}-linux.zip" candidate/com.arran4.flutter.googledatastoreui.flutter_google_datastore-flatpak-manifest.json
       - name: Attach verified metadata and publish
         env:

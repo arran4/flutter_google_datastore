@@ -16,8 +16,24 @@ you can browse your data from almost anywhere.
 * View, edit and delete entity properties.
 * Download entity properties as JSON or load properties from JSON files.
 
-The screenshots below show the current user interface in action.  Some rough
-edges remain but the application is fully functional.
+## Screenshots
+
+The following screenshots use demo project and entity data.
+
+### Project selection
+
+![Configured emulator, demo and staging projects in the project selector](images/project-list-populated.png)
+
+### Browsing entities
+
+![Task entities in the selected Datastore kind](images/kind-entities-list.png)
+
+### Editing a property
+
+![Property editor with a string value and indexing checkbox](images/property-editor.png)
+
+<details>
+<summary>Earlier screenshots (2023)</summary>
 
 ![ksnip_20230926-200953.png](images/ksnip_20230926-200953.png)
 
@@ -28,8 +44,6 @@ edges remain but the application is fully functional.
 ![ksnip_20230926-201036.png](images/ksnip_20230926-201036.png)
 
 ![ksnip_20230926-210718.png](images/ksnip_20230926-210718.png)
-
-(UI is in need of some adjustments but it works for me right now)
 
 ![ksnip_20231114-142327.png](images%2Fksnip_20231114-142327.png)
 
@@ -45,6 +59,7 @@ edges remain but the application is fully functional.
 
 ![ksnip_20230926-220928.png](images/ksnip_20230926-220928.png)
 
+</details>
 
 ## Downloads
 
