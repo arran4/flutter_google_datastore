@@ -1,10 +1,5 @@
-# Repository Guidelines
+# Agent guidance
 
-## Testing
+Use the current stable Flutter SDK (the channel declared in [`.fvmrc`](.fvmrc) and selected by CI). If installing it locally, add its `bin/` directory to `PATH`.
 
-- Run tests using `flutter test`.
-- If Flutter is not installed, download and extract the stable release from:
-  https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.47.9-stable.tar.xz
-- Extract Flutter to a suitable directory (for example, `/usr/local/flutter`)
-  and add its `bin/` directory to `PATH` so `flutter` commands are available.
-
+Run the test suite with `flutter test`.
