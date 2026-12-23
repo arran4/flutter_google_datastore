@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ResponsiveBreakpoints {
   static const double compactMaxWidth = 599.0;

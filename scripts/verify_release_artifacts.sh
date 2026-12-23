@@ -25,7 +25,7 @@ suffixes=(
   android.apk
   linux.AppImage
   linux.deb
-  linux.pacman
+  linux.pkg.tar.zst
   linux.rpm
   linux.zip
   macos.dmg

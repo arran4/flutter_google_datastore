@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_google_datastore/database.dart';
 import 'package:flutter_google_datastore/datastoremain.dart';
 import 'package:flutter_google_datastore/entity.dart';
@@ -51,7 +51,7 @@ class _KindContentsPageState extends State<KindContentsPage>
   @override
   void initState() {
     _pagingController = PagingController<int, EntityRow>(
-      getNextPageKey: (state) => (state.keys?.last ?? -1) + 1,
+      getNextPageKey: (state) => (state.keys.isEmpty ? -1 : state.keys.last) + 1,
       fetchPage: _fetchPage,
     );
     super.initState();
@@ -292,14 +292,14 @@ class _KindContentsPageState extends State<KindContentsPage>
   @override
   Future<EntityRow?> replaceEntity(int index, dsv1.Entity newEntity) async {
     if (!mounted) return null;
-    if (index >= (_pagingController.value.items?.length ?? 0)) {
+    if (index >= _pagingController.value.items.length) {
       return null;
     }
-    EntityRow er = _pagingController.value.items![index];
+    EntityRow er = _pagingController.value.items[index];
     Completer<EntityRow?> completer = Completer();
     setState(() {
-      if (index < (_pagingController.value.items?.length ?? 0) &&
-          _pagingController.value.items![index].key ==
+      if (index < _pagingController.value.items.length &&
+          _pagingController.value.items[index].key ==
               keyToString(newEntity.key)) {
         er.entity = newEntity;
         _pagingController.mapItems((item) => item.key == er.key ? er : item);
@@ -311,15 +311,15 @@ class _KindContentsPageState extends State<KindContentsPage>
 
   Future<bool> removeEntity(int index, dsv1.Entity newEntity) async {
     if (!mounted) return false;
-    if (index >= (_pagingController.value.items?.length ?? 0)) {
+    if (index >= _pagingController.value.items.length) {
       return false;
     }
-    EntityRow er = _pagingController.value.items![index];
+    EntityRow er = _pagingController.value.items[index];
     Completer<bool> completer = Completer();
     setState(() {
       bool found = false;
-      if (index < (_pagingController.value.items?.length ?? 0) &&
-          _pagingController.value.items![index].key ==
+      if (index < _pagingController.value.items.length &&
+          _pagingController.value.items[index].key ==
               keyToString(newEntity.key)) {
         found = true;
         er.entity = newEntity;
