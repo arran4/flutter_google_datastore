@@ -51,7 +51,8 @@ class _KindContentsPageState extends State<KindContentsPage>
   @override
   void initState() {
     _pagingController = PagingController<int, EntityRow>(
-      getNextPageKey: (state) => (state.keys.isEmpty ? -1 : state.keys.last) + 1,
+      getNextPageKey: (state) =>
+          (state.keys.isEmpty ? -1 : state.keys.last) + 1,
       fetchPage: _fetchPage,
     );
     super.initState();

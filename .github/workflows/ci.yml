@@ -216,9 +216,13 @@ jobs:
 
 
 
-                    # scheduled nightly autofix
+          # Scheduled formatting validation is covered by normal code checks.
           OUT=$(bash $GITHUB_WORKSPACE/scripts/route_policy.sh "schedule" "" "" "" "41 2 * * *")
-          [[ "$OUT" =~ "run_autofix=true" ]] && [[ ! "$OUT" =~ "run_maintenance=true" ]] || exit 1
+          [[ "$OUT" =~ "run_code_checks=true" ]] && [[ "$OUT" =~ "run_autofix=false" ]] && [[ "$OUT" =~ "run_maintenance=false" ]] || exit 1
+
+          # Manual lint-fix keeps its explicit write authorization gate.
+          OUT=$(bash $GITHUB_WORKSPACE/scripts/route_policy.sh "workflow_dispatch" "branch" "refs/heads/main" "lint-fix" "")
+          [[ "$OUT" =~ "run_autofix=true" ]] || exit 1
 
           # v* tag push
           OUT=$(bash $GITHUB_WORKSPACE/scripts/route_policy.sh "push" "tag" "refs/tags/v1.0.0" "" "")
@@ -255,12 +259,15 @@ jobs:
           assert upgrade['run'] == 'flutter pub upgrade --major-versions', 'wrong command for upgrade'
           assert pr['if'] == dollar + "{{ github.event_name == 'workflow_dispatch' && inputs.allow_prs == true && inputs.mode == 'monthly-maintenance' }}", 'pr missing explicit gating'
 
-          autofix = ci['jobs']['autofix']['steps']
-          dry_run = [s for s in autofix if 'name' in s and 'Check formatting drift (dry run)' in s['name']][0]
+          analyze = ci['jobs']['flutter-analyze-test']['steps']
+          dry_run = [s for s in analyze if s.get('name') == 'Check formatting'][0]
+          autofix_job = ci['jobs']['autofix']
+          autofix = autofix_job['steps']
           fmt = [s for s in autofix if 'name' in s and 'Apply formatting' in s['name']][0]
           pr = [s for s in autofix if 'uses' in s and 'create-pull-request' in s['uses']][0]
 
-          assert dry_run['if'] == dollar + "{{ !(github.event_name == 'workflow_dispatch' && inputs.allow_prs == true && inputs.mode == 'lint-fix') }}", 'dry run missing neg gating'
+          assert dry_run['if'] == dollar + "{{ !(github.event_name == 'workflow_dispatch' && inputs.allow_prs == true && inputs.mode == 'lint-fix') }}", 'formatting check must run except explicit write mode'
+          assert autofix_job['if'] == dollar + "{{ needs.route.outputs.run_autofix == 'true' && github.event_name == 'workflow_dispatch' && inputs.allow_prs == true && inputs.mode == 'lint-fix' }}", 'autofix job must require explicit write authorization'
           assert dry_run['run'] == 'dart format --output=none --set-exit-if-changed .', 'wrong command for dry run'
           assert fmt['if'] == dollar + "{{ github.event_name == 'workflow_dispatch' && inputs.allow_prs == true && inputs.mode == 'lint-fix' }}", 'fmt missing explicit gating'
           assert fmt['run'] == 'dart format .', 'wrong command for fmt'
@@ -300,6 +307,9 @@ jobs:
           activity="android/app/src/main/kotlin/${namespace//.//}/MainActivity.kt"
           test -f "$activity"
           grep -Fx "package $namespace" "$activity"
+      - name: Check formatting
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.allow_prs == true && inputs.mode == 'lint-fix') }}
+        run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --fatal-infos
       - run: flutter test
 
@@ -343,7 +353,7 @@ jobs:
   autofix:
     name: Autofix Formatting
     needs: [route]
-    if: ${{ needs.route.outputs.run_autofix == 'true' }}
+    if: ${{ needs.route.outputs.run_autofix == 'true' && github.event_name == 'workflow_dispatch' && inputs.allow_prs == true && inputs.mode == 'lint-fix' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -355,9 +365,6 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - name: Check formatting drift (dry run)
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.allow_prs == true && inputs.mode == 'lint-fix') }}
-        run: dart format --output=none --set-exit-if-changed .
       - name: Apply formatting
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_prs == true && inputs.mode == 'lint-fix' }}
         run: dart format .
