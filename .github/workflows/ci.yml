@@ -9,7 +9,6 @@ on:
       - 'v*'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, closed]
-    branches: [main]
   workflow_dispatch:
     inputs:
       mode:
@@ -51,6 +50,26 @@ permissions:
   pull-requests: read
 
 jobs:
+  fastforge-config:
+    name: Validate native Fastforge workflows
+    if: ${{ (github.event_name == 'pull_request' && github.event.action != 'closed') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: fastforgedev/actions/setup@48e39c45303705b8ab3eeea5700cd40ed3c38d93
+      - name: Validate every Fastforge workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          fastforge --version
+          for workflow in .fastforge/workflows/*.yml; do
+            fastforge --no-version-check workflow validate "$workflow"
+          done
+
   route:
     name: Route Event
     runs-on: ubuntu-latest
@@ -265,13 +284,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: '3.13.7'
       - uses: subosito/flutter-action@v2
         with:
+          channel: stable
           cache: true
-          flutter-version-file: .fvmrc
       - run: flutter pub get
       - name: Verify Android application identity
         shell: bash
@@ -305,13 +321,10 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: '3.13.7'
       - uses: subosito/flutter-action@v2
         with:
+          channel: stable
           cache: true
-          flutter-version-file: .fvmrc
       - name: Check outdated dependencies (dry run)
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.allow_prs == true && inputs.mode == 'monthly-maintenance') }}
         run: flutter pub outdated
@@ -337,13 +350,10 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v7
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: '3.13.7'
       - uses: subosito/flutter-action@v2
         with:
+          channel: stable
           cache: true
-          flutter-version-file: .fvmrc
       - run: flutter pub get
       - name: Check formatting drift (dry run)
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.allow_prs == true && inputs.mode == 'lint-fix') }}
@@ -411,13 +421,17 @@ jobs:
     if: ${{ always() && needs.route.outputs.run_build == 'true' && (needs.release-validation.result == 'success' || needs.release-validation.result == 'skipped') }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: '3.13.7'
+      - name: Ensure unzip is available for Flutter setup
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null 2>&1; then
+            choco install unzip -y --no-progress
+          fi
+          command -v unzip
       - uses: subosito/flutter-action@v2
         with:
+          channel: stable
           cache: true
-          flutter-version-file: .fvmrc
       - name: Set up environment vars
         shell: bash
         run: |
@@ -436,12 +450,13 @@ jobs:
         run: |
           choco install sed make yq -y
           yq -i '.version = strenv(SEMANTIC_VERSION)' pubspec.yaml
+      - name: Set up native Fastforge
+        uses: fastforgedev/actions/setup@48e39c45303705b8ab3eeea5700cd40ed3c38d93
       - name: Build Windows Packages
         run: |
           flutter pub get
           flutter config --enable-windows-desktop
-          dart pub global activate fastforge
-          fastforge release --name onwindows
+          fastforge --no-version-check workflow run --file .fastforge/workflows/windows.yml
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -460,13 +475,10 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: '3.13.7'
       - uses: subosito/flutter-action@v2
         with:
+          channel: stable
           cache: true
-          flutter-version-file: .fvmrc
       - name: Verify Environment
         run: |
           java -version
@@ -506,24 +518,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # FastForge 0.6.14 defaults --build-number to the entire version when
-          # pubspec has no +build suffix. Android needs an integer versionCode.
-          # Set only Android build args to keep Linux artifact filenames stable.
+          # Keep Linux artifact versions independent of the Android versionCode.
           ANDROID_VERSION="$(bash scripts/derive_android_version.sh "$SEMANTIC_VERSION")"
           ANDROID_BUILD_NUMBER="${ANDROID_VERSION##*+}"
-          export ANDROID_BUILD_NUMBER
-          ~/.local/bin/yq -i '(.releases[] | select(.name == "onlinux") | .jobs[] | select(.package.platform == "android") | .package.build_args."build-number") = strenv(ANDROID_BUILD_NUMBER)' distribute_options.yaml
-          for package in android-aab android-apk; do
-            actual="$(~/.local/bin/yq -r ".releases[] | select(.name == \"onlinux\") | .jobs[] | select(.name == \"$package\") | .package.build_args.\"build-number\"" distribute_options.yaml)"
-            if [[ "$actual" != "$ANDROID_BUILD_NUMBER" ]]; then
-              echo "Missing Android build number for $package" >&2
-              exit 1
-            fi
-          done
-          echo "Android build number: $ANDROID_BUILD_NUMBER"
+          [[ "$ANDROID_BUILD_NUMBER" =~ ^[0-9]+$ ]]
+          echo "ANDROID_BUILD_NUMBER=$ANDROID_BUILD_NUMBER" >> "$GITHUB_ENV"
       - name: Install Flutter Android NDK
         shell: bash
         run: bash scripts/install_android_ndk.sh
+      - name: Set up native Fastforge
+        uses: fastforgedev/actions/setup@48e39c45303705b8ab3eeea5700cd40ed3c38d93
       - name: Build Linux Packages
         env:
           # AppImageKit cannot auto-detect the architecture of this AppDir.
@@ -533,9 +537,7 @@ jobs:
         run: |
           set -euo pipefail
           flutter pub get
-          dart pub global activate fastforge
           fastforge --version
-          dart pub global list
           # Temporary backport of FastForge #384 for generated RPM specs only.
           # Remove this shim when the published Dart packager includes the fix.
           export PATH="$GITHUB_WORKSPACE/scripts/rpm-compat:$PATH"
@@ -578,7 +580,7 @@ jobs:
           build_log="$(mktemp)"
           trap 'rm -f "$build_log"' EXIT
           for attempt in 1 2 3; do
-            if fastforge release --name onlinux 2>&1 | tee "$build_log"; then
+            if fastforge --no-version-check workflow run --file .fastforge/workflows/linux.yml 2>&1 | tee "$build_log"; then
               exit 0
             fi
 
@@ -602,7 +604,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for suffix in linux.AppImage linux.deb linux.rpm linux.pacman linux.zip android.aab android.apk web.zip; do
+          for suffix in linux.AppImage linux.deb linux.rpm linux.pkg.tar.zst linux.zip android.aab android.apk web.zip; do
             mapfile -d '' files < <(find dist -type f -name "flutter_google_datastore-*-$suffix" -print0)
             [[ ${#files[@]} == 1 && -s ${files[0]} ]] || { echo "Missing, empty or duplicate $suffix" >&2; exit 1; }
             if [[ $suffix == linux.rpm ]]; then
@@ -628,13 +630,10 @@ jobs:
     if: ${{ always() && needs.route.outputs.run_build == 'true' && (needs.release-validation.result == 'success' || needs.release-validation.result == 'skipped') }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: '3.13.7'
       - uses: subosito/flutter-action@v2
         with:
+          channel: stable
           cache: true
-          flutter-version-file: .fvmrc
       - name: Dependencies
         run: |
           python3 -m pip install --break-system-packages setuptools
@@ -656,12 +655,13 @@ jobs:
         run: |
           brew install yq
           yq -i '.version = strenv(SEMANTIC_VERSION)' pubspec.yaml
+      - name: Set up native Fastforge
+        uses: fastforgedev/actions/setup@48e39c45303705b8ab3eeea5700cd40ed3c38d93
       - name: Build macOS Packages
         run: |
           flutter pub get
           flutter config --enable-macos-desktop
-          dart pub global activate fastforge
-          fastforge release --name onmac
+          fastforge --no-version-check workflow run --file .fastforge/workflows/macos.yml
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
         with:
