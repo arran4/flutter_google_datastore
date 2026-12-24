@@ -21,9 +21,6 @@ elif [[ "$event_name" == "schedule" ]]; then
   if [[ "$schedule" == "17 3 1 * *" ]]; then
      run_maintenance=true
      mode="monthly-maintenance"
-  else
-     run_autofix=true
-     mode="lint-fix"
   fi
 elif [[ "$event_name" == "workflow_dispatch" ]]; then
   mode="${input_mode:-build}"
