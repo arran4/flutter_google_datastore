@@ -102,7 +102,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install git-tag-inc
-        uses: arran4/git-tag-inc-action@v1
+        uses: arran4/git-tag-inc-action@v1.3
         with:
           mode: install
       - name: Test Android NDK Installer
@@ -111,84 +111,36 @@ jobs:
         run: bash scripts/test_derive_android_version.sh
       - name: Test Release Asset Verification
         run: bash scripts/test_verify_release_artifacts.sh
-      - name: Test Policy Helper
+      - name: Test Release Policy
         run: |
           set -euo pipefail
 
-          # Setup local dummy repo to act as origin
-          TMP_DIR=$(mktemp -d)
-          mkdir -p $TMP_DIR/dummy_origin
-          cd $TMP_DIR/dummy_origin
-          git init --bare
-          cd -
+          # Exercise the released tagging tool against a disposable Git remote.
+          (
+            tmp=$(mktemp -d)
+            trap 'rm -rf "$tmp"' EXIT
+            git init --bare "$tmp/origin"
+            git init -b main "$tmp/work"
+            cd "$tmp/work"
+            git config user.name "CI"
+            git config user.email "ci@example.com"
+            git remote add origin "$tmp/origin"
+            git commit --allow-empty -m initial
+            git push origin main
+            sha=$(git rev-parse HEAD)
 
-          # Setup local repo
-          mkdir -p $TMP_DIR/dummy_local
-          cd $TMP_DIR/dummy_local
-          git init
-          git config user.email "test@example.com"
-          git config user.name "Test User"
-          git remote add origin $TMP_DIR/dummy_origin
+            args=(--remote origin --branch main --commit "$sha" --push)
+            test "$(git-tag-inc "${args[@]}" --tag v1.2.3)" = v1.2.3
+            test "$(git-tag-inc "${args[@]}" --tag v1.2.3)" = v1.2.3
+            test "$(git-tag-inc --remote origin --stable-base --print-version-only patch)" = v1.2.4
 
-          # Create main branch and initial commit
-          touch test.txt
-          git add test.txt
-          git commit -m "initial"
-          git branch -M main
-          git push -u origin main
-          MAIN_SHA=$(git rev-parse HEAD)
-
-          # We need a stale SHA
-          echo "stale" > test.txt
-          git add test.txt
-          git commit -m "stale"
-          git push origin main
-          NEW_MAIN_SHA=$(git rev-parse HEAD)
-
-          # Link the script
-          mkdir -p scripts
-          cp $GITHUB_WORKSPACE/scripts/release_policy.sh scripts/
-
-          echo "Testing verify_main_sha"
-          # Valid
-          ./scripts/release_policy.sh verify_main_sha "main" "$NEW_MAIN_SHA"
-          # Invalid branch
-          ! ./scripts/release_policy.sh verify_main_sha "master" "$NEW_MAIN_SHA" || exit 1
-          # Wrong SHA (stale)
-          ! ./scripts/release_policy.sh verify_main_sha "main" "$MAIN_SHA" || exit 1
-
-          echo "Testing calculate_tag"
-          TAG=$(./scripts/release_policy.sh calculate_tag "v1.2.3" "release-major")
-          if [[ "$TAG" != "v1.2.3" ]]; then echo "Fail"; exit 1; fi
-          # Test malformed override
-          ! ./scripts/release_policy.sh calculate_tag "v1.x.y" "release-major" || exit 1
-          # Test shell metacharacters
-          ! ./scripts/release_policy.sh calculate_tag "v1.0.0; rm -rf /" "release-major" || exit 1
-
-          # To test git-tag-inc, we need it installed in path. Let's assume it works or skip it since we only pass mode.
-
-          echo "Testing idempotent_push"
-          # New tag push
-          ./scripts/release_policy.sh idempotent_push "v0.0.1" "$NEW_MAIN_SHA"
-          # Existing correct tag
-          ./scripts/release_policy.sh idempotent_push "v0.0.1" "$NEW_MAIN_SHA"
-          # Existing wrong-SHA tag
-          ! ./scripts/release_policy.sh idempotent_push "v0.0.1" "$MAIN_SHA" || exit 1
-
-          # Annotated tag dereference
-          git tag -a "v0.0.2" -m "annotated" "$NEW_MAIN_SHA"
-          git push origin "v0.0.2"
-          ./scripts/release_policy.sh idempotent_push "v0.0.2" "$NEW_MAIN_SHA"
-
-          # Race/main-advanced rejection
-          echo "race" > test.txt
-          git add test.txt
-          git commit -m "race"
-          git push origin main
-          RACE_SHA=$(git rev-parse HEAD)
-          # We try to push a new tag v0.0.3 using NEW_MAIN_SHA, but main is at RACE_SHA
-          ! ./scripts/release_policy.sh idempotent_push "v0.0.3" "$NEW_MAIN_SHA" || exit 1
-
+            git commit --allow-empty -m advance
+            git push origin main
+            new_sha=$(git rev-parse HEAD)
+            ! git-tag-inc "${args[@]}" --tag v1.2.4 || exit 1
+            ! git-tag-inc --remote origin --branch main --commit "$new_sha" --push --tag v1.2.3 || exit 1
+            test "$(git-tag-inc --remote origin --branch main --commit "$new_sha" --stable-base --push patch)" = v1.2.4
+          )
 
           echo "Testing route_policy.sh"
           # PR validation
@@ -392,29 +344,33 @@ jobs:
         with:
           fetch-depth: 0
       - name: Install git-tag-inc
-        uses: arran4/git-tag-inc-action@v1
+        uses: arran4/git-tag-inc-action@v1.3
         with:
           mode: install
-      - name: Verify Exact Origin/Main
-        env:
-          GITHUB_REF_NAME: ${{ github.ref_name }}
-          GITHUB_SHA: ${{ github.sha }}
-        run: ./scripts/release_policy.sh verify_main_sha "$GITHUB_REF_NAME" "$GITHUB_SHA"
-      - name: Calculate or explicitly set version
+      - name: Prepare immutable remote tag
         id: tagger
         env:
           RELEASE_MODE: ${{ inputs.mode }}
           RELEASE_VERSION_OVERRIDE: ${{ inputs.release_version_override }}
         run: |
-          TAG=$(./scripts/release_policy.sh calculate_tag "$RELEASE_VERSION_OVERRIDE" "$RELEASE_MODE")
-          echo "Calculated TAG=$TAG"
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/heads/main ]]
+          args=(--remote origin --branch main --commit "$GITHUB_SHA" --push)
+          if [[ -n "$RELEASE_VERSION_OVERRIDE" ]]; then
+            tag="v${RELEASE_VERSION_OVERRIDE#v}"
+            [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$ ]] || { echo "Invalid release version override" >&2; exit 1; }
+            TAG=$(git-tag-inc "${args[@]}" --tag "$tag")
+          else
+            args+=(--stable-base)
+            case "$RELEASE_MODE" in
+              release-major|release-minor|release-patch) args+=("${RELEASE_MODE#release-}") ;;
+              release-test|release-rc|release-alpha) args+=(patch "${RELEASE_MODE#release-}") ;;
+              *) echo "Unsupported release mode: $RELEASE_MODE" >&2; exit 1 ;;
+            esac
+            TAG=$(git-tag-inc "${args[@]}")
+          fi
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           echo "TAG=$TAG" >> "$GITHUB_OUTPUT"
-      - name: Tag and push (Idempotent)
-        env:
-          GITHUB_SHA: ${{ github.sha }}
-        run: ./scripts/release_policy.sh idempotent_push "$TAG" "$GITHUB_SHA"
-
 
       - name: Dispatch Publisher
         env:
