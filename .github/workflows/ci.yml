@@ -570,6 +570,13 @@ jobs:
           for suffix in linux.AppImage linux.deb linux.rpm linux.pkg.tar.zst linux.zip android.aab android.apk web.zip; do
             mapfile -d '' files < <(find dist -type f -name "flutter_google_datastore-*-$suffix" -print0)
             [[ ${#files[@]} == 1 && -s ${files[0]} ]] || { echo "Missing, empty or duplicate $suffix" >&2; exit 1; }
+            if [[ $suffix == android.* ]]; then
+              expected="flutter_google_datastore-${SEMANTIC_VERSION%%+*}-$suffix"
+              [[ ${files[0]##*/} == "$expected" ]] || {
+                echo "Expected Android artifact $expected, found ${files[0]##*/}" >&2
+                exit 1
+              }
+            fi
             if [[ $suffix == linux.rpm ]]; then
               rpm -qip "${files[0]}"
               listing="$(rpm -qlp "${files[0]}")"
