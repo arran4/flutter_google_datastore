@@ -16,5 +16,5 @@ jobs:
             number="${version##*+}"
           fi
           [[ "$number" =~ ^[0-9]+$ ]]
-          fastforge --no-version-check package --output dist/ --platform android --targets aab,apk --build-target-platform android-arm,android-arm64 --flutter-build-args "build-number=$number"
+          fastforge --no-version-check package --output dist/ --platform android --targets aab,apk --build-target-platform android-arm,android-arm64 --flutter-build-args "build-number=$number" --artifact-name '{{name}}-{{build_name}}-{{platform}}.{{ext}}'
       - run: fastforge --no-version-check package --output dist/ --platform web --targets zip
